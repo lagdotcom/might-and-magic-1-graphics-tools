@@ -4,7 +4,7 @@ Before use, edit `common.py` and replace the contents of the `DIR` variable with
 
 ## To extract data
 
-Run `python dump.py`. This will extract the wall, monster and title screen graphics for editing. The graphics all use CGA palette 0 regardless of their appearance in-game. The images are only 2bpp (they have 4 colours).
+Run `python dump.py`. This will extract the wall, monster and title screen graphics for editing. The graphics use their in-game EGA colours (colour tables taken from ScummVM's MM1 engine). The images are only 2bpp (they have 4 colours): keep them in indexed mode with their 4-colour palette when editing, as `recombine.py` reads the palette indexes, not the colours.
 
 It will also create `enemies.txt` and `items.txt`, but they're just informative.
 

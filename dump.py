@@ -1,8 +1,16 @@
+import os
 from typing import BinaryIO, List, Tuple
 from PIL import Image, ImageDraw
 from struct import unpack
 
-from common import CGA0, DIR, EXE, MONS, MONSTERH, MONSTERSLICES, MONSTERW, RLEMARKER, SCREENH, SCREENW, WALLS, WALLSLICES, ImageSlice, flags, ztrim
+from common import CGA0, DIR, EXE, MONS, MONSTERH, MONSTERPALS, MONSTERSLICES, MONSTERW, RLEMARKER, SCREENH, SCREENPALS, SCREENW, WALLPALS, WALLS, WALLSLICES, ImageSlice, flags, ztrim
+
+
+def sourceExists(fn: str) -> bool:
+    if os.path.isfile(fn):
+        return True
+    print('warning: source file not found, skipping:', fn)
+    return False
 
 
 def decodeRLE(f: BinaryIO, size: int) -> bytes:
@@ -54,6 +62,8 @@ def getRLEImage(f: BinaryIO, pal: List[int], w: int, h: int) -> Image:
 
 
 def dumpScreen(fn: str, pal: List[int], w: int, h: int):
+    if not sourceExists(DIR + fn):
+        return
     f = open(DIR + fn, 'rb')
     img = getRLEImage(f, pal, w, h)
     ofn = fn + '.png'
@@ -61,7 +71,9 @@ def dumpScreen(fn: str, pal: List[int], w: int, h: int):
     img.save(ofn)
 
 
-def dumpMulti(fn: str, fmt: str, count: int, pal: List[int], slices: List[ImageSlice], w: int, h: int):
+def dumpMulti(fn: str, fmt: str, count: int, pal: List[int], slices: List[ImageSlice], w: int, h: int, pals: List[List[int]] = []):
+    if not sourceExists(fn):
+        return
     f = open(fn, 'rb')
     headerSize = unpack('h', f.read(2))[0]
     offsets = []
@@ -74,7 +86,7 @@ def dumpMulti(fn: str, fmt: str, count: int, pal: List[int], slices: List[ImageS
         f.seek(offsets[n] + dataStart)
         # print('image %d starts @%x' % (n, f.tell()))
         img = Image.new('P', [w, h])
-        img.putpalette(pal)
+        img.putpalette(pals[n] if n < len(pals) else pal)  # per-image palette, if known
         # dr = ImageDraw.Draw(img)
         size = unpack('h', f.read(2))[0]
         buf = decodeRLE(f, size)
@@ -95,25 +107,25 @@ def dumpMulti(fn: str, fmt: str, count: int, pal: List[int], slices: List[ImageS
 
 def dumpWallGfx(fmt='wall%02d.png'):
     dumpMulti(WALLS, fmt,
-              18, CGA0, WALLSLICES, 496, 128)
+              18, CGA0, WALLSLICES, 496, 128, WALLPALS)
 
 
 def dumpMonsterGfx(fmt='mon%02d.png'):
     dumpMulti(MONS, fmt,
-              800, CGA0, MONSTERSLICES, MONSTERW, MONSTERH)
+              800, CGA0, MONSTERSLICES, MONSTERW, MONSTERH, MONSTERPALS)
 
 
 def dumpScreenGfx():
-    dumpScreen('SCREEN0', CGA0, SCREENW, SCREENH)
-    dumpScreen('SCREEN1', CGA0, SCREENW, SCREENH)
-    dumpScreen('SCREEN2', CGA0, SCREENW, SCREENH)
-    dumpScreen('SCREEN3', CGA0, SCREENW, SCREENH)
-    dumpScreen('SCREEN4', CGA0, SCREENW, SCREENH)
-    dumpScreen('SCREEN5', CGA0, SCREENW, SCREENH)
-    dumpScreen('SCREEN6', CGA0, SCREENW, SCREENH)
-    dumpScreen('SCREEN7', CGA0, SCREENW, SCREENH)
-    dumpScreen('SCREEN8', CGA0, SCREENW, SCREENH)
-    dumpScreen('SCREEN9', CGA0, SCREENW, SCREENH)
+    dumpScreen('SCREEN0', SCREENPALS[0], SCREENW, SCREENH)
+    dumpScreen('SCREEN1', SCREENPALS[1], SCREENW, SCREENH)
+    dumpScreen('SCREEN2', SCREENPALS[2], SCREENW, SCREENH)
+    dumpScreen('SCREEN3', SCREENPALS[3], SCREENW, SCREENH)
+    dumpScreen('SCREEN4', SCREENPALS[4], SCREENW, SCREENH)
+    dumpScreen('SCREEN5', SCREENPALS[5], SCREENW, SCREENH)
+    dumpScreen('SCREEN6', SCREENPALS[6], SCREENW, SCREENH)
+    dumpScreen('SCREEN7', SCREENPALS[7], SCREENW, SCREENH)
+    dumpScreen('SCREEN8', SCREENPALS[8], SCREENW, SCREENH)
+    dumpScreen('SCREEN9', SCREENPALS[9], SCREENW, SCREENH)
 
 
 ITEMEFFECTS = {
@@ -142,6 +154,8 @@ WEARFLAGS = 'RSCAPKEG'
 
 
 def dumpItems(ofn='items.txt'):
+    if not sourceExists(EXE):
+        return
     fil = open(EXE, 'rb')
     fil.seek(0x19b2a)
     ofi = open(ofn, 'w')
@@ -163,6 +177,8 @@ def dumpItems(ofn='items.txt'):
 
 
 def dumpEnemies(ofn='enemies.txt'):
+    if not sourceExists(EXE):
+        return
     fil = open(EXE, 'rb')
     fil.seek(0x1b312)
     ofi = open(ofn, 'w')
